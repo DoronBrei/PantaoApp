@@ -1,0 +1,6 @@
+{
+  "name": "Plantão & Extras",
+  "description": "Gestão automatizada de escalas de plantão, controle de horas extras pretendidas e efetivadas por posto e fechamento financeiro por interstício.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

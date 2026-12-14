@@ -1,0 +1,275 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateStr(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidTimeStr(val) {
+      return val is string && val.size() == 5 && val.matches('^\\d{2}:\\d{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function userExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll([
+          'ownerId', 'scaleType', 'workHours', 'offHours', 'anchorDate', 'shiftStartTime',
+          'intersticioStartDay', 'compensationMode', 'baseSalary', 'perShiftValue',
+          'nightAllowancePerShift', 'extraHourlyRate', 'defaultShiftPost', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'scaleType', 'workHours', 'offHours', 'anchorDate', 'shiftStartTime',
+          'intersticioStartDay', 'compensationMode', 'baseSalary', 'perShiftValue',
+          'nightAllowancePerShift', 'extraHourlyRate', 'defaultShiftPost', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.scaleType in ['', '24x72', '48x144', '12x36', '12x60', '24x48', 'custom']
+        && data.workHours is number && data.workHours >= 0 && data.workHours <= 168
+        && data.offHours is number && data.offHours >= 0 && data.offHours <= 336
+        && data.anchorDate is string && data.anchorDate.size() <= 10
+        && (data.anchorDate == '' || isValidDateStr(data.anchorDate))
+        && data.shiftStartTime is string && data.shiftStartTime.size() <= 5
+        && (data.shiftStartTime == '' || isValidTimeStr(data.shiftStartTime))
+        && data.intersticioStartDay is int && data.intersticioStartDay >= 0 && data.intersticioStartDay <= 28
+        && data.compensationMode in ['salary', 'per_shift']
+        && data.baseSalary is number && data.baseSalary >= 0 && data.baseSalary <= 1000000
+        && data.perShiftValue is number && data.perShiftValue >= 0 && data.perShiftValue <= 100000
+        && data.nightAllowancePerShift is number && data.nightAllowancePerShift >= 0 && data.nightAllowancePerShift <= 50000
+        && data.extraHourlyRate is number && data.extraHourlyRate >= 0 && data.extraHourlyRate <= 50000
+        && data.defaultShiftPost is string && data.defaultShiftPost.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPost(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'description', 'color', 'defaultStartTime', 'defaultHours',
+          'customHourlyRate', 'targetCountPerCycle', 'active', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'description', 'color', 'defaultStartTime', 'defaultHours',
+          'customHourlyRate', 'targetCountPerCycle', 'active', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && data.description is string && data.description.size() <= 160
+        && data.color in ['blue', 'emerald', 'amber', 'violet', 'rose', 'cyan', 'slate']
+        && data.defaultStartTime is string && data.defaultStartTime.size() <= 5
+        && (data.defaultStartTime == '' || isValidTimeStr(data.defaultStartTime))
+        && data.defaultHours is number && data.defaultHours > 0 && data.defaultHours <= 48
+        && data.customHourlyRate is number && data.customHourlyRate >= 0 && data.customHourlyRate <= 50000
+        && data.targetCountPerCycle is int && data.targetCountPerCycle >= 0 && data.targetCountPerCycle <= 62
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExtra(data) {
+      return data.keys().hasAll([
+          'ownerId', 'date', 'postId', 'postName', 'startTime', 'intendedHours',
+          'actualHours', 'hourlyRateOverride', 'status', 'notes', 'executedDateStr',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'date', 'postId', 'postName', 'startTime', 'intendedHours',
+          'actualHours', 'hourlyRateOverride', 'status', 'notes', 'executedDateStr',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidDateStr(data.date)
+        && isValidId(data.postId)
+        && data.postName is string && data.postName.size() >= 1 && data.postName.size() <= 60
+        && isValidTimeStr(data.startTime)
+        && data.intendedHours is number && data.intendedHours > 0 && data.intendedHours <= 48
+        && data.actualHours is number && data.actualHours >= 0 && data.actualHours <= 48
+        && data.hourlyRateOverride is number && data.hourlyRateOverride >= 0 && data.hourlyRateOverride <= 50000
+        && data.status in ['pretendido', 'efetivado', 'cancelado']
+        && data.notes is string && data.notes.size() <= 240
+        && data.executedDateStr is string && data.executedDateStr.size() <= 10
+        && (data.executedDateStr == '' || isValidDateStr(data.executedDateStr))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidShiftOverride(data, dateKey) {
+      return data.keys().hasAll([
+          'ownerId', 'date', 'kind', 'hasNightAllowance', 'customShiftValue',
+          'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'date', 'kind', 'hasNightAllowance', 'customShiftValue',
+          'notes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidDateStr(data.date)
+        && data.date == dateKey
+        && data.kind in ['confirmado', 'permuta_saida', 'permuta_entrada', 'afastamento']
+        && data.hasNightAllowance is bool
+        && data.customShiftValue is number && data.customShiftValue >= 0 && data.customShiftValue <= 100000
+        && data.notes is string && data.notes.size() <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+      allow delete: if false;
+
+      match /config/{configId} {
+        allow get: if isValidId(userId) && configId == 'settings' && isOwner(userId);
+        allow list: if false;
+        allow create: if isValidId(userId)
+          && configId == 'settings'
+          && isOwner(userId)
+          && isValidSettings(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && userExists(userId);
+        allow update: if isValidId(userId)
+          && configId == 'settings'
+          && isOwner(userId)
+          && isValidSettings(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'scaleType', 'workHours', 'offHours', 'anchorDate', 'shiftStartTime',
+            'intersticioStartDay', 'compensationMode', 'baseSalary', 'perShiftValue',
+            'nightAllowancePerShift', 'extraHourlyRate', 'defaultShiftPost', 'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+
+      match /posts/{postId} {
+        allow get: if isValidId(userId) && isValidId(postId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(postId)
+          && isOwner(userId)
+          && isValidPost(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && userExists(userId);
+        allow update: if isValidId(userId)
+          && isValidId(postId)
+          && isOwner(userId)
+          && isValidPost(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'description', 'color', 'defaultStartTime', 'defaultHours',
+            'customHourlyRate', 'targetCountPerCycle', 'active', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(postId) && isOwner(userId);
+      }
+
+      match /extras/{extraId} {
+        allow get: if isValidId(userId) && isValidId(extraId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(extraId)
+          && isOwner(userId)
+          && isValidExtra(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && userExists(userId)
+          && exists(/databases/$(database)/documents/users/$(userId)/posts/$(incoming().postId));
+        allow update: if isValidId(userId)
+          && isValidId(extraId)
+          && isOwner(userId)
+          && existing().status != 'cancelado'
+          && isValidExtra(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'actualHours', 'executedDateStr', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'date', 'postId', 'postName', 'startTime', 'intendedHours', 'actualHours',
+              'hourlyRateOverride', 'status', 'notes', 'executedDateStr', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(userId) && isValidId(extraId) && isOwner(userId);
+      }
+
+      match /shiftOverrides/{dateKey} {
+        allow get: if isValidId(userId) && isValidId(dateKey) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(dateKey)
+          && isOwner(userId)
+          && isValidShiftOverride(incoming(), dateKey)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && userExists(userId);
+        allow update: if isValidId(userId)
+          && isValidId(dateKey)
+          && isOwner(userId)
+          && isValidShiftOverride(incoming(), dateKey)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'kind', 'hasNightAllowance', 'customShiftValue', 'notes', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(dateKey) && isOwner(userId);
+      }
+    }
+  }
+}

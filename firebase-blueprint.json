@@ -1,0 +1,169 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Automated shift scale, payroll intersticio, and compensation rules.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "scaleType": { "type": "string", "enum": ["", "24x72", "48x144", "12x36", "12x60", "24x48", "custom"] },
+        "workHours": { "type": "number" },
+        "offHours": { "type": "number" },
+        "anchorDate": { "type": "string", "maxLength": 10 },
+        "shiftStartTime": { "type": "string", "maxLength": 5 },
+        "intersticioStartDay": { "type": "integer" },
+        "compensationMode": { "type": "string", "enum": ["salary", "per_shift"] },
+        "baseSalary": { "type": "number" },
+        "perShiftValue": { "type": "number" },
+        "nightAllowancePerShift": { "type": "number" },
+        "extraHourlyRate": { "type": "number" },
+        "defaultShiftPost": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "scaleType",
+        "workHours",
+        "offHours",
+        "anchorDate",
+        "shiftStartTime",
+        "intersticioStartDay",
+        "compensationMode",
+        "baseSalary",
+        "perShiftValue",
+        "nightAllowancePerShift",
+        "extraHourlyRate",
+        "defaultShiftPost",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExtraPost": {
+      "title": "ExtraPost",
+      "description": "Separate duty post or location for overtime scheduling.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 160 },
+        "color": { "type": "string", "enum": ["blue", "emerald", "amber", "violet", "rose", "cyan", "slate"] },
+        "defaultStartTime": { "type": "string", "maxLength": 5 },
+        "defaultHours": { "type": "number" },
+        "customHourlyRate": { "type": "number" },
+        "targetCountPerCycle": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "description",
+        "color",
+        "defaultStartTime",
+        "defaultHours",
+        "customHourlyRate",
+        "targetCountPerCycle",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExtraShift": {
+      "title": "ExtraShift",
+      "description": "Planned or executed overtime activity with intended vs realized hours.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "postId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "postName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "startTime": { "type": "string", "minLength": 5, "maxLength": 5, "pattern": "^\\d{2}:\\d{2}$" },
+        "intendedHours": { "type": "number" },
+        "actualHours": { "type": "number" },
+        "hourlyRateOverride": { "type": "number" },
+        "status": { "type": "string", "enum": ["pretendido", "efetivado", "cancelado"] },
+        "notes": { "type": "string", "maxLength": 240 },
+        "executedDateStr": { "type": "string", "maxLength": 10 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "postId",
+        "postName",
+        "startTime",
+        "intendedHours",
+        "actualHours",
+        "hourlyRateOverride",
+        "status",
+        "notes",
+        "executedDateStr",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ShiftOverride": {
+      "title": "ShiftOverride",
+      "description": "Manual confirmation, swap, or absence override for a regular duty shift date.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "kind": { "type": "string", "enum": ["confirmado", "permuta_saida", "permuta_entrada", "afastamento"] },
+        "hasNightAllowance": { "type": "boolean" },
+        "customShiftValue": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "kind",
+        "hasNightAllowance",
+        "customShiftValue",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile document."
+    },
+    "/users/{userId}/config/{configId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "User shift scale, intersticio, and financial rate settings (configId = 'settings')."
+    },
+    "/users/{userId}/posts/{postId}": {
+      "schema": { "$ref": "#/entities/ExtraPost" },
+      "description": "Custom overtime posts/locations (Nuesc, Ceman, Guarita, Coispe / Rotina / Obra)."
+    },
+    "/users/{userId}/extras/{extraId}": {
+      "schema": { "$ref": "#/entities/ExtraShift" },
+      "description": "Overtime schedule entries tracking intended vs realized hours."
+    },
+    "/users/{userId}/shiftOverrides/{dateKey}": {
+      "schema": { "$ref": "#/entities/ShiftOverride" },
+      "description": "Per-date overrides for calculated regular duty shifts."
+    }
+  }
+}
